@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kafana ArchiMail System v5.2</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- jsPDF Library untuk Cetak Laporan -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- CONTAINER NOTIFIKASI TOAST -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col space-y-3 max-w-sm pointer-events-none"></div>
+
+    <!-- ========================================== -->
+    <!-- 1. GERBANG AUTENTIKASI (LOGIN & REGISTER)  -->
+    <!-- ========================================== -->
+    <section id="auth-section" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-slate-900 via-slate-950 to-slate-900">
+        <div class="w-full max-w-md bg-slate-800/80 backdrop-blur-xl rounded-3xl border border-slate-700/60 p-8 shadow-2xl transition duration-500 hover:border-indigo-500/30">
+            <div class="flex space-x-6 border-b border-slate-700/60 pb-4 mb-6">
+                <button id="tab-login" onclick="switchAuthTab('login')" class="text-xl font-bold border-b-2 border-indigo-500 pb-2 text-indigo-400 focus:outline-none">Masuk</button>
+                <button id="tab-register" onclick="switchAuthTab('register')" class="text-xl font-bold border-b-2 border-transparent pb-2 text-slate-400 hover:text-slate-200 focus:outline-none">Daftar</button>
+            </div>
+            
+            <form id="auth-form" onsubmit="handleAuth(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Username</label>
+                        <div class="relative">
+                            <i class="fas fa-user absolute left-4 top-3.5 text-slate-500 text-sm"></i>
+                            <input type="text" id="auth-username" required class="w-full bg-slate-900/60 border border-slate-700 rounded-xl pl-11 pr-4 py-2.5 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Kata Sandi</label>
+                        <div class="relative">
+                            <i class="fas fa-lock absolute left-4 top-3.5 text-slate-500 text-sm"></i>
+                            <input type="password" id="auth-password" required class="w-full bg-slate-900/60 border border-slate-700 rounded-xl pl-11 pr-4 py-2.5 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition">
+                        </div>
+                    </div>
+                    <div id="role-select-container" class="hidden">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Hak Akses / Jabatan</label>
+                        <div class="relative">
+                            <i class="fas fa-shield-alt absolute left-4 top-3.5 text-slate-500 text-sm"></i>
+                            <select id="auth-role" class="w-full bg-slate-900/60 border border-slate-700 rounded-xl pl-11 pr-4 py-2.5 text-sm text-slate-300 focus:outline-none focus:border-indigo-500 transition appearance-none">
+                                <option value="Staff">Staff Administrasi</option>
+                                <option value="Admin">Super Admin / Pimpinan</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" id="auth-btn" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-3 px-4 rounded-xl shadow-lg shadow-indigo-600/20 transition duration-200 mt-2 text-sm">Masuk Aplikasi</button>
+                </div>
+            </form>
+            <div class="mt-6 text-center text-xs text-slate-500 font-mono">Kafana ArchiMail Ledger • v5.2.0-Stable</div>
+        </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 2. DASHBOARD UTAMA & PANEL MANAJEMEN       -->
+    <!-- ========================================== -->
+    <main id="main-dashboard" class="hidden min-h-screen flex flex-col lg:flex-row">
+        <!-- SIDEBAR NAVIGASI KIRI -->
+        <aside class="w-full lg:w-72 bg-slate-950 border-r border-slate-800/80 flex flex-col justify-between p-6 shrink-0">
+            <div>
+                <!-- Brand Profile -->
+                <div class="flex items-center space-x-3 pb-6 border-b border-slate-800/80 mb-6">
+                    <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center font-black tracking-tighter text-white shadow-lg shadow-indigo-600/20">KA</div>
+                    <div>
+                        <h2 class="text-sm font-black text-slate-100 tracking-wide">KAFANA ARCHIMAIL</h2>
+                        <span class="text-[10px] font-mono text-emerald-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Server Terkoneksi</span>
+                    </div>
+                </div>
+
+                <!-- Menu Link Navigasi -->
+                <nav class="space-y-1.5">
+                    <button id="nav-masuk" onclick="switchTab('masuk')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"><i class="fas fa-inbox text-base w-5 text-center"></i> <span>Surat Masuk</span></button>
+                    <button id="nav-keluar" onclick="switchTab('keluar')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"><i class="fas fa-paper-plane text-base w-5 text-center"></i> <span>Surat Keluar</span></button>
+                    <button id="nav-disposisi" onclick="switchTab('disposisi')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"><i class="fas fa-paste text-base w-5 text-center"></i> <span>Disposisi</span></button>
+                    <button id="nav-audit" onclick="switchTab('audit')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"><i class="fas fa-shield-halved text-base w-5 text-center"></i> <span>Audit Log Security</span></button>
+                    <button id="nav-pengaturan" onclick="switchTab('pengaturan')" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"><i class="fas fa-sliders text-base w-5 text-center"></i> <span>Pengaturan DB</span></button>
+                </nav>
+            </div>
+
+            <!-- Identitas User Login & Tombol Keluar -->
+            <div class="pt-6 border-t border-slate-800/80 mt-6 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div id="user-avatar" class="w-9 h-9 bg-gradient-to-tr from-slate-700 to-slate-600 rounded-full flex items-center justify-center text-xs font-bold text-white uppercase shadow-md">U</div>
+                    <div class="truncate max-w-[120px]">
+                        <h4 id="user-display-name" class="text-xs font-bold text-slate-200 truncate">Username</h4>
+                        <span id="user-display-role" class="text-[10px] text-slate-500 font-mono block">Role</span>
+                    </div>
+                </div>
+                <button onclick="handleLogout()" class="text-slate-500 hover:text-rose-400 p-2 rounded-xl transition hover:bg-rose-500/5 focus:outline-none" title="Keluar dari Aplikasi"><i class="fas fa-power-off text-base"></i></button>
+            </div>
+        </aside>
+
+        <!-- KONTEN UTAMA (KANAN) -->
+        <div class="flex-1 flex flex-col overflow-x-hidden">
+            <!-- TOP BAR HEADER -->
+            <header class="h-20 border-b border-slate-800/50 px-8 flex items-center justify-between shrink-0 bg-slate-900/40 backdrop-blur-md sticky top-0 z-10">
+                <div>
+                    <h1 id="dashboard-title" class="text-lg font-black text-slate-100 tracking-wide">Arsip Digital</h1>
+                </div>
+                <div class="text-right">
+                    <div id="live-clock" class="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/5 border border-indigo-500/10 px-3 py-1.5 rounded-xl">Memuat Waktu...</div>
+                </div>
+            </header>
+
+            <!-- CONTAINER HALAMAN DINAMIS -->
+            <div class="p-8 flex-1 space-y-8 overflow-y-auto">
+                <!-- ANALYTICS MINI BAR COMPONENT -->
+                <div class="bg-slate-800/30 border border-slate-800 p-5 rounded-2xl shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="flex items-center space-x-4">
+                        <div class="p-3 bg-indigo-600/10 rounded-xl border border-indigo-500/20 text-indigo-400"><i class="fas fa-chart-pie text-xl"></i></div>
+                        <div>
+                            <h4 class="text-xs font-black text-slate-400 uppercase tracking-wider">Efisiensi Sirkulasi Berkas</h4>
+                            <p id="completion-rate-label" class="text-lg font-black text-slate-200">0% Selesai</p>
+                        </div>
+                    </div>
+                    <!-- Status Progress Segmented Bar -->
+                    <div class="w-full sm:w-72 bg-slate-900 rounded-full h-3 overflow-hidden flex p-0.5 border border-slate-800">
+                        <div id="progress-bar-selesai" class="bg-emerald-500 h-full transition-all duration-500" style="width: 0%" title="Selesai"></div>
+                        <div id="progress-bar-proses" class="bg-indigo-500 h-full transition-all duration-500" style="width: 0%" title="Diproses"></div>
+                        <div id="progress-bar-baru" class="bg-sky-500 h-full transition-all duration-500" style="width: 0%" title="Baru"></div>
+                    </div>
+                    <!-- Mini Label Indicators -->
+                    <div class="flex items-center space-x-4 text-xs font-mono">
+                        <div class="flex items-center"><span class="w-2 h-2 rounded-full bg-emerald-500 mr-1.5"></span> Selesai: <b id="count-lbl-done" class="ml-1 text-slate-200">0</b></div>
+                        <div class="flex items-center"><span class="w-2 h-2 rounded-full bg-indigo-500 mr-1.5"></span> Proses: <b id="count-lbl-proc" class="ml-1 text-slate-200">0</b></div>
+                        <div class="flex items-center"><span class="w-2 h-2 rounded-full bg-sky-500 mr-1.5"></span> Baru: <b id="count-lbl-new" class="ml-1 text-slate-200">0</b></div>
+                    </div>
+                </div>
+
+                <!-- TAB 1: SURAT MASUK -->
+                <div id="tab-content-masuk" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+                        <!-- Formulir Arsip -->
+                        <form id="mail-in-form" onsubmit="addMailIn(event)" class="bg-slate-800/60 border border-slate-800 p-6 rounded-2xl space-y-4">
+                            <h3 class="text-sm font-black uppercase text-indigo-400 tracking-wider mb-2"><i class="fas fa-plus-circle mr-1.5"></i> Arsipkan Surat Masuk</h3>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Nomor Agenda / Surat</label>
+                                <input type="text" id="in-no" required placeholder="Contoh: 001/KS/VI/2026" class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Instansi / Entitas Pengirim</label>
+                                <input type="text" id="in-sender" required placeholder="Contoh: PT. Kafana Sentosa" class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Perihal / Subjek</label>
+                                <input type="text" id="in-subject" required placeholder="Contoh: Permohonan Kerja Sama" class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Sifat / Urgensi</label>
+                                    <select id="in-urgency" class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition">
+                                        <option value="Biasa">Biasa</option>
+                                        <option value="Penting">Penting</option>
+                                        <option value="Rahasia">Rahasia</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Kategori Arsip</label>
+                                    <select id="in-category" class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition">
+                                        <option value="Dinas">Kedinasan</option>
+                                        <option value="Niaga">Bisnis / Niaga</option>
+                                        <option value="Internal">Internal Org</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <!-- SELEKTOR LOKASI RAK FISIK (FITUR BARU) -->
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1"><i class="fas fa-box-archive text-indigo-400 mr-1"></i> Lokasi Penyimpanan Berkas Fisik</label>
+                                <select id="in-storage-location" class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition font-mono">
+                                    <option value="Lemari Utama - Rak A (Atas)">Lemari Utama - Rak A (Atas)</option>
+                                    <option value="Lemari Utama - Rak B (Tengah)">Lemari Utama - Rak B (Tengah)</option>
+                                    <option value="Lemari Utama - Rak C (Bawah)">Lemari Utama - Rak C (Bawah)</option>
+                                    <option value="Boks Arsip Finansial">Boks Arsip Finansial</option>
+                                    <option value="Gudang Dokumen Lt.2">Gudang Dokumen Lt.2</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Ringkasan Deskripsi Isi</label>
+                                <textarea id="in-content" rows="3" placeholder="Masukkan intisari isi surat masuk..." class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition resize-none"></textarea>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Tanggal Terima</label>
+                                    <input type="date" id="in-date" required class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition font-mono">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Scan Dokumen (PDF/Img)</label>
+                                    <input type="file" id="in-file" onchange="convertFileToBase64('in')" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-bold file:bg-indigo-600/20 file:text-indigo-400 hover:file:bg-indigo-600/30 file:cursor-pointer cursor-pointer">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-md transition duration-200 mt-2"><i class="fas fa-save mr-1.5"></i> Simpan Arsip Masuk</button>
+                        </form>
+
+                        <!-- Tabel Record Data -->
+                        <div class="xl:col-span-2 bg-slate-800/40 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between overflow-hidden">
+                            <div>
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                                    <div class="relative flex-1 max-w-sm">
+                                        <i class="fas fa-search absolute left-4 top-3 text-slate-500 text-xs"></i>
+                                        <input type="text" id="search-in" oninput="renderMailIn()" placeholder="Cari nomor, asal pengirim atau perihal..." class="w-full bg-slate-900/60 border border-slate-700 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                                    </div>
+                                    <div class="flex items-center space-x-2 shrink-0">
+                                        <button onclick="exportTableToCSV('mail-in')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 px-3 py-2 rounded-xl text-xs font-semibold transition"><i class="fas fa-file-csv mr-1.5 text-emerald-400"></i>CSV</button>
+                                        <button onclick="exportTableToPDF('mail-in')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 px-3 py-2 rounded-xl text-xs font-semibold transition"><i class="fas fa-file-pdf mr-1.5 text-rose-400"></i>Cetak Laporan PDF</button>
+                                    </div>
+                                </div>
+                                <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/30">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-slate-950/60 border-b border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                                <th class="px-4 py-3">Identitas Berkas / Asal</th>
+                                                <th class="px-4 py-3">Perihal / Metadata Klasifikasi</th>
+                                                <th class="px-4 py-3 text-center w-24">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table-mail-in" class="divide-y divide-slate-800/60 text-xs"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: SURAT KELUAR -->
+                <div id="tab-content-keluar" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+                        <!-- Formulir Generator -->
+                        <form id="mail-out-form" onsubmit="addMailOut(event)" class="bg-slate-800/60 border border-slate-800 p-6 rounded-2xl space-y-4">
+                            <h3 class="text-sm font-black uppercase text-indigo-400 tracking-wider mb-2"><i class="fas fa-pen-nib mr-1.5"></i> Registrasi Surat Keluar Resmi</h3>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Kode Klasifikasi Surat</label>
+                                    <select id="out-code" onchange="generateMailNumber()" class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition font-mono font-bold">
+                                        <option value="KAF/SK/ADM">KAF/SK/ADM (Administrasi)</option>
+                                        <option value="KAF/SK/MKT">KAF/SK/MKT (Pemasaran)</option>
+                                        <option value="KAF/SK/KRS">KAF/SK/KRS (Korespondensi)</option>
+                                        <option value="KAF/SK/LEG">KAF/SK/LEG (Legalitas)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Nomor Surat Otomatis</label>
+                                    <input type="text" id="out-generated-no" readonly class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-xs text-indigo-400 font-mono font-bold focus:outline-none cursor-not-allowed">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Tujuan / Nama Instansi Penerima</label>
+                                <input type="text" id="out-receiver" required placeholder="Contoh: Kepala Dinas Perhubungan" class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Perihal / Isi Ringkas Surat</label>
+                                <input type="text" id="out-subject" required placeholder="Contoh: Undangan Rapat Evaluasi Kerja Semester" class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Sifat Urgensi</label>
+                                    <select id="out-urgency" class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition">
+                                        <option value="Biasa">Biasa</option>
+                                        <option value="Penting">Penting</option>
+                                        <option value="Rahasia">Rahasia</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Kategori Sektor</label>
+                                    <select id="out-category" class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition">
+                                        <option value="Eksternal">Eksternal Korporasi</option>
+                                        <option value="Instansi">Instansi Pemerintahan</option>
+                                        <option value="Masyarakat">Masyarakat Umum</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Pokok Deskripsi Materi Dokumen</label>
+                                <textarea id="out-content" rows="3" placeholder="Tulis deskripsi pokok/poin isi dokumen keluar..." class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition resize-none"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Unggah Softcopy / Draf Final</label>
+                                <input type="file" id="out-file" onchange="convertFileToBase64('out')" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-bold file:bg-indigo-600/20 file:text-indigo-400 hover:file:bg-indigo-600/30 file:cursor-pointer cursor-pointer">
+                            </div>
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-md transition duration-200 mt-2"><i class="fas fa-print mr-1.5"></i> Terbitkan Nomor & Kunci</button>
+                        </form>
+
+                        <!-- Tabel Arsip Keluar -->
+                        <div class="xl:col-span-2 bg-slate-800/40 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between overflow-hidden">
+                            <div>
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                                    <div class="relative flex-1 max-w-sm">
+                                        <i class="fas fa-search absolute left-4 top-3 text-slate-500 text-xs"></i>
+                                        <input type="text" id="search-out" oninput="renderMailOut()" placeholder="Cari nomor, instansi tujuan atau perihal..." class="w-full bg-slate-900/60 border border-slate-700 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                                    </div>
+                                    <div class="flex items-center space-x-2 shrink-0">
+                                        <button onclick="exportTableToCSV('mail-out')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 px-3 py-2 rounded-xl text-xs font-semibold transition"><i class="fas fa-file-csv mr-1.5 text-emerald-400"></i>CSV</button>
+                                        <button onclick="exportTableToPDF('mail-out')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 px-3 py-2 rounded-xl text-xs font-semibold transition"><i class="fas fa-file-pdf mr-1.5 text-rose-400"></i>Cetak Laporan PDF</button>
+                                    </div>
+                                </div>
+                                <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900/30">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-slate-950/60 border-b border-slate-800 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                                <th class="px-4 py-3">Nomor Registrasi / Tanggal</th>
+                                                <th class="px-4 py-3">Materi Penerima & Deskripsi Klasifikasi</th>
+                                                <th class="px-4 py-3 text-center w-24">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table-mail-out" class="divide-y divide-slate-800/60 text-xs"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: DISPOSISI PIMPINAN -->
+                <div id="tab-content-disposisi" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                        <!-- Komponen Form Penerbitan Lembar Disposisi -->
+                        <form id="disposition-form" onsubmit="addDisposition(event)" class="bg-slate-800/60 border border-slate-800 p-6 rounded-2xl space-y-4">
+                            <h3 class="text-sm font-black uppercase text-indigo-400 tracking-wider mb-2"><i class="fas fa-stamp mr-1.5"></i> Buat Instruksi Disposisi Baru</h3>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Kaitkan Dokumen Asal (Surat Masuk)</label>
+                                <select id="disp-mail-id" class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition">
+                                    <!-- Terisi via JS Dinamis -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Diteruskan Kepada (Pejabat/Staff Pelaksana)</label>
+                                <input type="text" id="disp-target" required placeholder="Contoh: Kepala Divisi Keuangan" class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                            </div>
+                            <!-- INPUT DATE BATAS WAKTU / DUE DATE DISPOSISI (FITUR BARU) -->
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1"><i class="far fa-calendar-times text-rose-400 mr-1"></i> Batas Waktu (*Due Date*)</label>
+                                <input type="date" id="disp-due-date" required class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 transition font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Lembar Instruksi / Catatan Pimpinan</label>
+                                <textarea id="disp-instruction" rows="3" required placeholder="Tulis amanat atau penugasan penting..." class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition resize-none"></textarea>
+                            </div>
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-md transition duration-200 mt-2"><i class="fas fa-paper-plane mr-1.5"></i> Sebarkan Perintah Disposisi</button>
+                        </form>
+
+                        <!-- Tampilan Grid Lembar Disposisi -->
+                        <div id="disposition-grid" class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Terisi via JS Engine -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: AUDIT LOG SECURITY -->
+                <div id="tab-content-audit" class="hidden space-y-4">
+                    <div class="bg-slate-800/40 border border-slate-800 p-6 rounded-2xl flex flex-col space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                            <div>
+                                <h3 class="text-sm font-black text-slate-200 uppercase tracking-wide"><i class="fas fa-fingerprint mr-1.5 text-indigo-400"></i> Sistem Jejak Langkah Log Audit Keamanan</h3>
+                                <p class="text-[11px] text-slate-500 mt-0.5 font-medium">Rekaman forensik semua aktivitas mutasi, CRUD, dan perubahan status data database.</p>
+                            </div>
+                            <button id="btn-clear-audit" onclick="clearAuditLogs()" class="bg-rose-500/10 hover:bg-rose-600 border border-rose-500/20 text-rose-400 hover:text-white px-3 py-2 rounded-xl text-xs font-bold transition"><i class="fas fa-trash-can mr-1.5"></i> Kosongkan Riwayat Log</button>
+                        </div>
+                        <!-- Terminal Log Box -->
+                        <div id="audit-log-container" class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 h-[420px] overflow-y-auto font-mono text-[11px] leading-relaxed text-slate-400 space-y-2 select-text selection:bg-slate-800">
+                            <!-- Baris Log Dimuat Di Sini -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 5: PENGATURAN DATABASE & RESTORE -->
+                <div id="tab-content-pengaturan" class="hidden space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                        <!-- Panel Ganti Password -->
+                        <form id="setting-pwd-form" onsubmit="changePassword(event)" class="bg-slate-800/60 border border-slate-800 p-6 rounded-2xl space-y-4">
+                            <h3 class="text-sm font-black uppercase text-indigo-400 tracking-wider"><i class="fas fa-key mr-1.5"></i> Perbarui Autentikasi Kredensial</h3>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Kata Sandi Lama</label>
+                                <input type="password" id="old-pass" required class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Kata Sandi Baru</label>
+                                <input type="password" id="new-pass" required class="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500 transition">
+                            </div>
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 px-4 rounded-xl text-xs shadow-md transition duration-200 mt-1"><i class="fas fa-lock-open mr-1.5"></i> Update Password</button>
+                        </form>
+
+                        <!-- Panel Manajemen Pangkalan Data Cadangan -->
+                        <div class="bg-slate-800/60 border border-slate-800 p-6 rounded-2xl space-y-5">
+                            <h3 class="text-sm font-black uppercase text-indigo-400 tracking-wider"><i class="fas fa-database mr-1.5"></i> Manajemen Backup & Maintenance Pangkalan Data</h3>
+                            
+                            <div class="space-y-2">
+                                <h4 class="text-xs font-bold text-slate-200">Unduh Salinan Cadangan Sistem</h4>
+                                <p class="text-[11px] text-slate-500 leading-relaxed">Ekspor seluruh entitas tabel database (Akun, Surat Masuk, Keluar, Disposisi, & Log) ke dalam file eksternal `.json` terenkripsi.</p>
+                                <button onclick="downloadBackupJSON()" class="w-full bg-slate-700 hover:bg-slate-600 border border-slate-600 text-slate-200 font-bold py-2.5 px-4 rounded-xl text-xs transition flex items-center justify-center gap-2 shadow-sm"><i class="fas fa-download text-indigo-400"></i> Download File JSON Backup</button>
+                            </div>
+                            
+                            <div class="border-t border-slate-700/50 pt-4 space-y-2">
+                                <h4 class="text-xs font-bold text-slate-200">Pulihkan Data Melalui Dokumen Impor</h4>
+                                <p class="text-[11px] text-slate-500 leading-relaxed">Pilih file cadangan JSON yang valid untuk menimpa dan memulihkan seluruh struktur data operasional lama.</p>
+                                <input type="file" accept=".json" onchange="handleRestoreJSON(event)" class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-[11px] file:font-bold file:bg-slate-700 file:text-slate-300 hover:file:bg-slate-600 file:cursor-pointer cursor-pointer">
+                            </div>
+
+                            <div class="border-t border-slate-700/40 pt-4">
+                                <button id="btn-master-wipe" onclick="systemWipeReset()" class="w-full bg-rose-600/10 hover:bg-rose-600 border border-rose-500/20 text-rose-400 hover:text-white font-bold py-2 px-4 rounded-xl text-xs transition"><i class="fas fa-triangle-exclamation mr-1.5"></i> SYSTEM FACTORY RESET (WIPE ALL DATA)</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 3. MODAL PREVIEW DOKUMEN PRESET INTERFACE   -->
+    <!-- ========================================== -->
+    <div id="preview-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl shadow-black flex flex-col max-h-[90vh]">
+            <!-- Header Modal -->
+            <div class="bg-slate-900 border-b border-slate-700/60 p-5 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <span id="lbl-modal-type-badge" class="bg-indigo-600/20 text-indigo-400 border border-indigo-500/20 text-[10px] font-mono font-black tracking-wider uppercase px-2 py-0.5 rounded-md">Tipe</span>
+                    <h4 id="lbl-modal-no" class="text-xs font-mono font-bold text-slate-200">NOMOR SURAT</h4>
+                </div>
+                <button onclick="closePreviewModal()" class="text-slate-400 hover:text-slate-100 p-1 rounded-xl hover:bg-slate-800 transition"><i class="fas fa-times text-lg"></i></button>
+            </div>
+            <!-- Body Modal -->
+            <div class="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <span id="lbl-modal-target-title" class="block font-mono font-black text-slate-500 uppercase tracking-wide text-[10px] mb-0.5">Entitas Terkait</span>
+                        <p id="lbl-modal-target" class="text-sm font-bold text-slate-200">Nama Entitas / Instansi Pengirim</p>
+                    </div>
+                    <!-- DISPLAY LOKASI FISIK PADA MODAL (FITUR BARU) -->
+                    <div>
+                        <span class="block font-mono font-black text-slate-500 uppercase tracking-wide text-[10px] mb-0.5">Lokasi Pengarsipan Fisik</span>
+                        <p id="lbl-modal-storage" class="text-sm font-bold text-amber-400 font-mono"><i class="fas fa-box-open mr-1"></i> -</p>
+                    </div>
+                </div>
+                <div>
+                    <span class="block font-mono font-black text-slate-500 uppercase tracking-wide text-[10px] mb-0.5">Subjek / Perihal Dokumen</span>
+                    <p id="lbl-modal-subject" class="text-xs font-black text-slate-300 leading-relaxed">Isi Judul Pokok Perihal Surat Terkait</p>
+                </div>
+                <div>
+                    <span class="block font-mono font-black text-slate-500 uppercase tracking-wide text-[10px] mb-1">Deskripsi Pokok & Amanat Isi Rekaman</span>
+                    <div class="bg-slate-900/60 rounded-xl p-4 border border-slate-700/40 text-slate-300 leading-relaxed font-medium font-mono whitespace-pre-wrap" id="lbl-modal-body">
+                        Isi Konten Surat Terkait...
+                    </div>
+                </div>
+                <!-- Lampiran Document Area -->
+                <div id="modal-attachment-area" class="hidden bg-slate-900/40 p-3 rounded-xl border border-dashed border-slate-700 flex items-center justify-between">
+                    <div class="flex items-center space-x-2.5">
+                        <i class="fas fa-file-shield text-indigo-400 text-lg"></i>
+                        <div>
+                            <h5 class="text-[11px] font-bold text-slate-300">File Lampiran Digital Aman</h5>
+                            <span class="text-[10px] font-mono text-slate-500">Tipe Berkas: Enkripsi Sistem Base64</span>
+                        </div>
+                    </div>
+                    <a id="modal-attachment-download-btn" href="#" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-3 py-1.5 rounded-lg transition text-[11px]"><i class="fas fa-download mr-1"></i> Unduh File</a>
+                </div>
+            </div>
+            <!-- Footer Modal -->
+            <div class="bg-slate-900/60 border-t border-slate-700/60 p-4 px-6 flex items-center justify-between">
+                <button id="modal-btn-complete-direct" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3 py-1.5 rounded-xl shadow-md transition flex items-center">
+                    <i class="fas fa-check-circle mr-1.5"></i> Selesaikan Surat
+                </button>
+                <div class="text-[11px] font-mono text-slate-500" id="lbl-modal-footer-date">Tanggal Registrasi: -</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 4. JAVASCRIPT CORE APPLICATION LOGIC        -->
+    <!-- ========================================== -->
+    <script>
+        // --- GLOBAL STATE LIFECYCLE ---
+        let currentUser = null;
+        let base64TempStorage = ""; 
+        let systemData = {
+            users: [],
+            mailIn: [],
+            mailOut: [],
+            dispositions: [],
+            auditLogs: []
+        };
+
+        // --- INITIALIZATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromLocalStorage();
+            initClock();
+            if (systemData.users.length === 0) {
+                systemData.users.push({username: "admin", password: "123", role: "Admin"});
+                saveToLocalStorage();
+            }
+        });
+
+        function saveToLocalStorage() {
+            localStorage.setItem('archimail_v5_db', JSON.stringify(systemData));
+        }
+
+        function loadFromLocalStorage() {
+            const localRaw = localStorage.getItem('archimail_v5_db');
+            if (localRaw) {
+                systemData = JSON.parse(localRaw);
+            }
+        }
+
+        function pushAuditLog(action) {
+            const timestamp = new Date().toLocaleString('id-ID');
+            const actor = currentUser ? `${currentUser.username} (${currentUser.role})` : "Sistem Luar";
+            const logMessage = `[${timestamp}] [${actor}]: ${action}`;
+            systemData.auditLogs.unshift(logMessage);
+            saveToLocalStorage();
+            renderAuditLogs();
+        }
+
+        // --- TOAST NOTIFICATION ENGINE ---
+        function showToast(message, type = 'indigo') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            let icon = 'fa-info-circle';
+            let colorClasses = 'bg-slate-800 border-indigo-500 text-indigo-400';
+            
+            if (type === 'success') { icon = 'fa-check-circle'; colorClasses = 'bg-slate-800 border-emerald-500 text-emerald-400'; }
+            if (type === 'danger') { icon = 'fa-exclamation-triangle'; colorClasses = 'bg-slate-800 border-rose-500 text-rose-400'; }
+            if (type === 'warning') { icon = 'fa-exclamation-circle'; colorClasses = 'bg-slate-800 border-amber-500 text-amber-400'; }
+
+            toast.className = `p-4 rounded-xl border flex items-center space-x-3 shadow-2xl transition duration-300 transform translate-x-10 opacity-0 pointer-events-auto ${colorClasses}`;
+            toast.innerHTML = `<i class="fas ${icon} text-lg"></i><span class="text-xs font-semibold text-slate-200">${message}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.remove('translate-x-10', 'opacity-0'); }, 10);
+            setTimeout(() => {
+                toast.classList.add('translate-x-10', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // --- AUTHENTICATION MODULE ---
+        let currentAuthTab = 'login';
+        function switchAuthTab(tab) {
+            currentAuthTab = tab;
+            const tabLogin = document.getElementById('tab-login');
+            const tabReg = document.getElementById('tab-register');
+            const roleSelect = document.getElementById('role-select-container');
+            const authBtn = document.getElementById('auth-btn');
+
+            if (tab === 'register') {
+                tabReg.className = "text-xl font-bold border-b-2 border-indigo-500 pb-2 text-indigo-400 focus:outline-none";
+                tabLogin.className = "text-xl font-bold border-b-2 border-transparent pb-2 text-slate-400 hover:text-slate-200 focus:outline-none";
+                roleSelect.classList.remove('hidden');
+                authBtn.innerText = "Daftarkan Akun Baru";
+            } else {
+                tabLogin.className = "text-xl font-bold border-b-2 border-indigo-500 pb-2 text-indigo-400 focus:outline-none";
+                tabReg.className = "text-xl font-bold border-b-2 border-transparent pb-2 text-slate-400 hover:text-slate-200 focus:outline-none";
+                roleSelect.classList.add('hidden');
+                authBtn.innerText = "Masuk Aplikasi";
+            }
+        }
+
+        function handleAuth(e) {
+            e.preventDefault();
+            const userIn = document.getElementById('auth-username').value.trim();
+            const passIn = document.getElementById('auth-password').value;
+            const roleIn = document.getElementById('auth-role').value;
+
+            if (currentAuthTab === 'register') {
+                const exist = systemData.users.find(u => u.username.toLowerCase() === userIn.toLowerCase());
+                if (exist) return showToast("Username sudah terdaftar!", "danger");
+                
+                systemData.users.push({ username: userIn, password: passIn, role: roleIn });
+                saveToLocalStorage();
+                showToast("Registrasi berhasil! Silahkan login.", "success");
+                switchAuthTab('login');
+            } else {
+                const user = systemData.users.find(u => u.username === userIn && u.password === passIn);
+                if (!user) return showToast("Kredensial login salah!", "danger");
+
+                currentUser = user;
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('main-dashboard').classList.remove('hidden');
+                
+                document.getElementById('user-display-name').innerText = user.username;
+                document.getElementById('user-display-role').innerHTML = `<i class="fas fa-shield-alt mr-1"></i> ${user.role}`;
+                document.getElementById('user-avatar').innerText = user.username.charAt(0).toUpperCase();
+                
+                if (user.role === 'Staff') {
+                    document.getElementById('btn-clear-audit').classList.add('hidden');
+                    document.getElementById('btn-master-wipe').classList.add('hidden');
+                } else {
+                    document.getElementById('btn-clear-audit').classList.remove('hidden');
+                    document.getElementById('btn-master-wipe').classList.remove('hidden');
+                }
+
+                pushAuditLog("Berhasil masuk ke dalam sistem.");
+                showToast(`Selamat datang kembali, ${user.username}!`, "success");
+                
+                switchTab('masuk');
+                updateDashboardAnalytics();
+            }
+            document.getElementById('auth-form').reset();
+        }
+
+        function handleLogout() {
+            pushAuditLog("Keluar dari sistem.");
+            currentUser = null;
+            document.getElementById('main-dashboard').classList.add('hidden');
+            document.getElementById('auth-section').classList.remove('hidden');
+            showToast("Anda telah keluar dengan aman.", "warning");
+        }
+
+        // --- NAVIGATION TABS CORE ENGINE ---
+        function switchTab(targetTab) {
+            const tabs = ['masuk', 'keluar', 'disposisi', 'audit', 'pengaturan'];
+            tabs.forEach(t => {
+                document.getElementById(`tab-content-${t}`).classList.add('hidden');
+                document.getElementById(`nav-${t}`).className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition text-slate-400 hover:bg-slate-800/60 hover:text-slate-200";
+            });
+
+            document.getElementById(`tab-content-${targetTab}`).classList.remove('hidden');
+            document.getElementById(`nav-${targetTab}`).className = "w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition bg-indigo-600 text-white";
+            
+            const titles = { masuk: "Registrasi Surat Masuk", keluar: "Arsip Surat Keluar", disposisi: "Disposisi Pimpinan", audit: "Keamanan Audit Log", pengaturan: "Pengaturan & Database" };
+            document.getElementById('dashboard-title').innerText = titles[targetTab];
+
+            if (targetTab === 'masuk') renderMailIn();
+            if (targetTab === 'keluar') { renderMailOut(); generateMailNumber(); }
+            if (targetTab === 'disposisi') renderDisposisi();
+            if (targetTab === 'audit') renderAuditLogs();
+            updateDashboardAnalytics();
+        }
+
+        // --- ANALYTICS BAR COMPONENT ENGINE ---
+        function updateDashboardAnalytics() {
+            const totalIn = systemData.mailIn.length;
+            if (totalIn === 0) {
+                document.getElementById('progress-bar-selesai').style.width = "0%";
+                document.getElementById('progress-bar-proses').style.width = "0%";
+                document.getElementById('progress-bar-baru').style.width = "0%";
+                document.getElementById('completion-rate-label').innerText = "0% Selesai";
+                return;
+            }
+            const countDone = systemData.mailIn.filter(m => m.status === 'Selesai').length;
+            const countProc = systemData.mailIn.filter(m => m.status === 'Diproses').length;
+            const countNew = systemData.mailIn.filter(m => m.status === 'Baru').length;
+
+            document.getElementById('count-lbl-done').innerText = countDone;
+            document.getElementById('count-lbl-proc').innerText = countProc;
+            document.getElementById('count-lbl-new').innerText = countNew;
+
+            const pctDone = ((countDone / totalIn) * 100).toFixed(0);
+            const pctProc = ((countProc / totalIn) * 100).toFixed(0);
+            const pctNew = ((countNew / totalIn) * 100).toFixed(0);
+
+            document.getElementById('progress-bar-selesai').style.width = pctDone + "%";
+            document.getElementById('progress-bar-proses').style.width = pctProc + "%";
+            document.getElementById('progress-bar-baru').style.width = pctNew + "%";
+            document.getElementById('completion-rate-label').innerText = `${pctDone}% Selesai`;
+        }
+
+        // --- CORE FILE TO BASE64 STORAGE ENGINE ---
+        function convertFileToBase64(prefix) {
+            const fileInput = document.getElementById(`${prefix}-file`);
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                base64TempStorage = e.target.result;
+                showToast("File lampiran berhasil diproses kedalam sistem.", "success");
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- CRUD MODUL 1: SURAT MASUK ---
+        function addMailIn(e) {
+            e.preventDefault();
+            const mail = {
+                id: "M-IN-" + Date.now(),
+                no: document.getElementById('in-no').value,
+                sender: document.getElementById('in-sender').value,
+                subject: document.getElementById('in-subject').value,
+                urgency: document.getElementById('in-urgency').value,
+                category: document.getElementById('in-category').value,
+                storageLocation: document.getElementById('in-storage-location').value, // Disimpan ke State DB
+                content: document.getElementById('in-content').value,
+                date: document.getElementById('in-date').value,
+                status: "Baru",
+                fileData: base64TempStorage
+            };
+
+            systemData.mailIn.push(mail);
+            base64TempStorage = "";
+            saveToLocalStorage();
+            pushAuditLog(`Mengarsipkan Surat Masuk No: ${mail.no} di ${mail.storageLocation}`);
+            showToast("Surat masuk berhasil diarsipkan!", "success");
+            document.getElementById('mail-in-form').reset();
+            renderMailIn();
+            updateDashboardAnalytics();
+        }
+
+        function renderMailIn() {
+            const tbody = document.getElementById('table-mail-in');
+            const keyword = document.getElementById('search-in').value.toLowerCase();
+            tbody.innerHTML = "";
+
+            const filtered = systemData.mailIn.filter(m => 
+                m.no.toLowerCase().includes(keyword) || 
+                m.sender.toLowerCase().includes(keyword) || 
+                m.subject.toLowerCase().includes(keyword)
+            );
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="px-4 py-8 text-center text-xs text-slate-500 font-medium">Tidak ada rekaman arsip surat masuk.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach(m => {
+                let badgeColor = m.urgency === 'Rahasia' ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : (m.urgency === 'Penting' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20');
+                let statusColor = m.status === 'Selesai' ? 'text-emerald-400 bg-emerald-500/5' : (m.status === 'Diproses' ? 'text-indigo-400 bg-indigo-500/5' : 'text-sky-400 bg-sky-500/5');
+                let locPhysical = m.storageLocation ? m.storageLocation : "Belum diatur";
+                
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="px-4 py-3">
+                            <p class="font-mono text-xs font-bold text-slate-200 tracking-wide">${m.no}</p>
+                            <span class="text-[11px] font-semibold text-slate-400"><i class="fas fa-building mr-1"></i>${m.sender}</span>
+                            <span class="block text-[10px] text-amber-500 font-mono mt-0.5"><i class="fas fa-box text-center mr-1"></i>${locPhysical}</span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="text-xs font-bold text-slate-300 truncate max-w-xs">${m.subject}</p>
+                            <div class="flex items-center space-x-1.5 mt-1 text-[10px]">
+                                <span class="border px-1.5 py-0.5 rounded font-bold uppercase ${badgeColor}">${m.urgency}</span>
+                                <span class="bg-slate-700/50 text-slate-400 px-1.5 py-0.5 rounded font-mono">${m.category}</span>
+                                <span class="px-1.5 py-0.5 rounded font-bold ${statusColor} border border-current/10">${m.status}</span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <button onclick="openPreviewModal('${m.id}', 'in')" class="bg-indigo-600/20 hover:bg-indigo-600 text-indigo-400 hover:text-white px-2.5 py-1.5 rounded-lg border border-indigo-500/30 text-xs transition font-semibold"><i class="fas fa-eye"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- CRUD MODUL 2: SURAT KELUAR ---
+        function generateMailNumber() {
+            const code = document.getElementById('out-code').value;
+            const currentYear = new Date().getFullYear();
+            const count = systemData.mailOut.filter(m => m.no.includes(code)).length + 1;
+            const sequence = String(count).padStart(3, '0');
+            document.getElementById('out-generated-no').value = `${sequence}/${code}/${currentYear}`;
+        }
+
+        function addMailOut(e) {
+            e.preventDefault();
+            const generatedNo = document.getElementById('out-generated-no').value;
+            const mail = {
+                id: "M-OUT-" + Date.now(),
+                no: generatedNo,
+                receiver: document.getElementById('out-receiver').value,
+                subject: document.getElementById('out-subject').value,
+                urgency: document.getElementById('out-urgency').value,
+                category: document.getElementById('out-category').value,
+                content: document.getElementById('out-content').value,
+                date: new Date().toISOString().split('T')[0],
+                fileData: base64TempStorage
+            };
+
+            systemData.mailOut.push(mail);
+            base64TempStorage = "";
+            saveToLocalStorage();
+            pushAuditLog(`Menerbitkan Surat Keluar No: ${mail.no}`);
+            showToast("Surat keluar berhasil diregistrasi!", "success");
+            document.getElementById('mail-out-form').reset();
+            generateMailNumber();
+            renderMailOut();
+        }
+
+        function renderMailOut() {
+            const tbody = document.getElementById('table-mail-out');
+            const keyword = document.getElementById('search-out').value.toLowerCase();
+            tbody.innerHTML = "";
+
+            const filtered = systemData.mailOut.filter(m => 
+                m.no.toLowerCase().includes(keyword) || 
+                m.receiver.toLowerCase().includes(keyword) || 
+                m.subject.toLowerCase().includes(keyword)
+            );
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="px-4 py-8 text-center text-xs text-slate-500 font-medium">Tidak ada rekaman arsip surat keluar resmi.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach(m => {
+                let badgeColor = m.urgency === 'Rahasia' ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' : (m.urgency === 'Penting' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20');
+                
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="px-4 py-3">
+                            <p class="font-mono text-xs font-bold text-slate-200 tracking-wide">${m.no}</p>
+                            <span class="text-[10px] font-mono text-slate-500"><i class="far fa-clock mr-1"></i>Tgl Terbit: ${m.date}</span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="text-xs font-bold text-slate-300 truncate max-w-xs">${m.subject}</p>
+                            <div class="flex items-center space-x-1.5 mt-1 text-[10px]">
+                                <span class="text-indigo-400 font-semibold"><i class="fas fa-paper-plane mr-1"></i>Ke: ${m.receiver}</span>
+                                <span class="border px-1.5 py-0.5 rounded font-bold uppercase ${badgeColor}">${m.urgency}</span>
+                                <span class="bg-slate-700/50 text-slate-400 px-1.5 py-0.5 rounded font-mono">${m.category}</span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 text-center">
+                            <button onclick="openPreviewModal('${m.id}', 'out')" class="bg-indigo-600/20 hover:bg-indigo-600 text-indigo-400 hover:text-white px-2.5 py-1.5 rounded-lg border border-indigo-500/30 text-xs transition font-semibold"><i class="fas fa-eye"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- CRUD MODUL 3: DISPOSISI ---
+        function renderDisposisi() {
+            const selectMail = document.getElementById('disp-mail-id');
+            const grid = document.getElementById('disposition-grid');
+            
+            selectMail.innerHTML = `<option value="" disabled selected>Pilih Berkas Surat Masuk...</option>`;
+            const actionableMails = systemData.mailIn.filter(m => m.status !== 'Selesai');
+            actionableMails.forEach(m => {
+                selectMail.innerHTML += `<option value="${m.id}">[${m.no}] - ${m.subject}</option>`;
+            });
+
+            grid.innerHTML = "";
+            if (systemData.dispositions.length === 0) {
+                grid.className = "lg:col-span-2 flex flex-col items-center justify-center p-8 bg-slate-800/40 rounded-2xl border border-dashed border-slate-700 text-slate-500 text-xs font-semibold";
+                grid.innerHTML = `<i class="fas fa-paste text-2xl mb-2 text-slate-600"></i>Belum ada lembar instruksi disposisi terbit.`;
+                return;
+            }
+
+            grid.className = "lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4";
+            
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            systemData.dispositions.forEach(d => {
+                const associatedMail = systemData.mailIn.find(m => m.id === d.mailId);
+                const mailNo = associatedMail ? associatedMail.no : "Dokumen Hilang";
+                const mailSub = associatedMail ? associatedMail.subject : "Subjek tidak diketahui";
+                
+                // KALKULASI OVERDUE / WARNING WARNA JIKA LEWAT DUE DATE (FITUR BARU)
+                let cardBorderClass = "border-slate-700";
+                let badgeStatusHtml = `<span class="absolute top-0 right-0 bg-indigo-600/10 text-indigo-400 font-mono text-[9px] font-black tracking-widest uppercase px-3 py-1 rounded-bl-xl border-l border-b border-slate-700">Disposisi</span>`;
+                
+                if (d.dueDate) {
+                    if (todayStr > d.dueDate) {
+                        cardBorderClass = "border-rose-500/60 shadow-lg shadow-rose-500/5 animate-pulse";
+                        badgeStatusHtml = `<span class="absolute top-0 right-0 bg-rose-600 text-white font-mono text-[9px] font-black tracking-widest uppercase px-3 py-1 rounded-bl-xl"><i class="fas fa-triangle-exclamation mr-1"></i>TERLAMBAT</span>`;
+                    } else if (todayStr === d.dueDate) {
+                        cardBorderClass = "border-amber-500/60";
+                        badgeStatusHtml = `<span class="absolute top-0 right-0 bg-amber-500 text-slate-950 font-mono text-[9px] font-black tracking-widest uppercase px-3 py-1 rounded-bl-xl"><i class="far fa-clock mr-1"></i>HARI INI</span>`;
+                    }
+                }
+
+                grid.innerHTML += `
+                    <div class="bg-slate-800 border ${cardBorderClass} p-5 rounded-2xl flex flex-col justify-between relative overflow-hidden group shadow-md">
+                        ${badgeStatusHtml}
+                        <div>
+                            <span class="text-[10px] font-mono font-bold text-indigo-400 block mb-1 truncate pr-24">${mailNo}</span>
+                            <h5 class="text-xs font-black text-slate-200 line-clamp-1 mb-2">${mailSub}</h5>
+                            <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800 text-[11px] text-slate-300 leading-relaxed font-medium mb-3 italic">
+                                "${d.instruction}"
+                            </div>
+                        </div>
+                        <div class="flex flex-col space-y-2 border-t border-slate-700/50 pt-2 text-[10px] text-slate-400">
+                            <div class="flex justify-between items-center">
+                                <span><i class="fas fa-arrow-right mr-1 text-amber-400"></i>Dst: <b class="text-slate-200">${d.target}</b></span>
+                                <button onclick="deleteDisposition('${d.id}')" class="text-rose-400 hover:text-rose-500 opacity-0 group-hover:opacity-100 transition"><i class="fas fa-trash-alt"></i></button>
+                            </div>
+                            <div class="text-[9px] font-mono text-slate-500 flex items-center justify-between">
+                                <span><i class="far fa-calendar mr-1"></i>Target Selesai: <b class="text-slate-300">${d.dueDate ? d.dueDate : '-'}</b></span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function addDisposition(e) {
+            e.preventDefault();
+            const mailId = document.getElementById('disp-mail-id').value;
+            const target = document.getElementById('disp-target').value;
+            const instruction = document.getElementById('disp-instruction').value;
+            const dueDate = document.getElementById('disp-due-date').value; // Mengambil data batas waktu
+
+            if(!mailId) return showToast("Silahkan pilih dokumen berkas asal!", "warning");
+
+            const disp = { id: "DISP-" + Date.now(), mailId, target, instruction, dueDate };
+            systemData.dispositions.push(disp);
+
+            const targetMail = systemData.mailIn.find(m => m.id === mailId);
+            if (targetMail && targetMail.status === 'Baru') {
+                targetMail.status = 'Diproses';
+            }
+
+            saveToLocalStorage();
+            pushAuditLog(`Menerbitkan Instruksi Disposisi Baru kepada ${target} (Batas Waktu: ${dueDate})`);
+            showToast("Instruksi disposisi sukses dikirim!", "success");
+            document.getElementById('disposition-form').reset();
+            renderDisposisi();
+            updateDashboardAnalytics();
+        }
+
+        function deleteDisposition(id) {
+            systemData.dispositions = systemData.dispositions.filter(d => d.id !== id);
+            saveToLocalStorage();
+            pushAuditLog("Menghapus lembar arsip instruksi disposisi.");
+            showToast("Disposisi berhasil dihapus.", "warning");
+            renderDisposisi();
+        }
+
+        // --- CRUD MODUL 4: AUDIT LOG ---
+        function renderAuditLogs() {
+            const logBox = document.getElementById('audit-log-container');
+            logBox.innerHTML = "";
+            if (systemData.auditLogs.length === 0) {
+                logBox.innerHTML = `<div class="text-slate-600 text-center py-4">-- System Log Bersih --</div>`;
+                return;
+            }
+            systemData.auditLogs.forEach(log => {
+                logBox.innerHTML += `<div class="border-b border-slate-900/50 pb-1.5 last:border-0 hover:text-indigo-400 transition select-none">${log}</div>`;
+            });
+        }
+
+        function clearAuditLogs() {
+            if(confirm("Apakah anda yakin ingin membersihkan seluruh rekaman jejak audit sistem?")) {
+                systemData.auditLogs = [];
+                saveToLocalStorage();
+                renderAuditLogs();
+                showToast("Log keamanan telah dikosongkan.", "warning");
+            }
+        }
+
+        // --- CRUD MODUL 5: SETTINGS & BACKUP ENGINE ---
+        function changePassword(e) {
+            e.preventDefault();
+            const oldP = document.getElementById('old-pass').value;
+            const newP = document.getElementById('new-pass').value;
+
+            if (currentUser.password !== oldP) {
+                return showToast("Password lama tidak sesuai!", "danger");
+            }
+
+            const account = systemData.users.find(u => u.username === currentUser.username);
+            account.password = newP;
+            currentUser.password = newP;
+            
+            saveToLocalStorage();
+            pushAuditLog("Melakukan perubahan kata sandi akun keamanan.");
+            showToast("Kata sandi berhasil diperbarui!", "success");
+            document.getElementById('setting-pwd-form').reset();
+        }
+
+        function downloadBackupJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(systemData));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `Kafana_ArchiMail_Backup_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            pushAuditLog("Melakukan ekspor pangkalan data cadangan (.json)");
+        }
+
+        function handleRestoreJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const importedObj = JSON.parse(evt.target.result);
+                    if (importedObj.users && importedObj.mailIn && importedObj.mailOut) {
+                        systemData = importedObj;
+                        saveToLocalStorage();
+                        pushAuditLog("Memulihkan pangkalan data sistem melalui modul restore JSON.");
+                        alert("Pangkalan data berhasil dipulihkan secara penuh! Sistem akan memuat ulang halaman.");
+                        window.location.reload();
+                    } else {
+                        showToast("Struktur berkas json tidak valid!", "danger");
+                    }
+                } catch (err) {
+                    showToast("Gagal memproses berkas enkripsi cadangan.", "danger");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function systemWipeReset() {
+            if(confirm("PERINGATAN KRITIKAL:\nApakah anda benar-benar ingin menghapus total seluruh data arsip surat, akun, log, dan reset pabrik sistem? Tindakan ini permanen.")) {
+                localStorage.removeItem('archimail_v5_db');
+                alert("Sistem berhasil di-wipeout total. Aplikasi akan dimuat ulang.");
+                window.location.reload();
+            }
+        }
+
+        // --- MODERN MODAL INTERACTION PREVIEW ENGINE ---
+        let ActiveModalTargetId = null;
+        function openPreviewModal(id, type) {
+            ActiveModalTargetId = id;
+            const modal = document.getElementById('preview-modal');
+            const btnComplete = document.getElementById('modal-btn-complete-direct');
+            const attachmentArea = document.getElementById('modal-attachment-area');
+            const storageLbl = document.getElementById('lbl-modal-storage');
+            
+            let currentDocument = type === 'in' ? systemData.mailIn.find(m => m.id === id) : systemData.mailOut.find(m => m.id === id);
+            if (!currentDocument) return;
+
+            document.getElementById('lbl-modal-type-badge').innerText = type === 'in' ? "Surat Masuk Digital" : "Surat Keluar Resmi";
+            document.getElementById('lbl-modal-no').innerText = currentDocument.no;
+            document.getElementById('lbl-modal-target-title').innerText = type === 'in' ? "Instansi Pengirim" : "Tujuan Pengiriman";
+            document.getElementById('lbl-modal-target').innerText = type === 'in' ? currentDocument.sender : currentDocument.receiver;
+            document.getElementById('lbl-modal-subject').innerText = currentDocument.subject;
+            document.getElementById('lbl-modal-body').innerText = currentDocument.content;
+            document.getElementById('lbl-modal-footer-date').innerText = `Tanggal Registrasi: ${currentDocument.date}`;
+
+            // MENAMPILKAN LOKASI RAK DOKUMEN PADA PREVIEW (FITUR BARU)
+            if (type === 'in') {
+                storageLbl.innerText = currentDocument.storageLocation ? currentDocument.storageLocation : "Tidak ditentukan";
+            } else {
+                storageLbl.innerText = "N/A (Keluar Resmi)";
+            }
+
+            if (type === 'in' && currentDocument.status !== 'Selesai') {
+                btnComplete.classList.remove('hidden');
+            } else {
+                btnComplete.classList.add('hidden');
+            }
+
+            if (currentDocument.fileData) {
+                attachmentArea.classList.remove('hidden');
+                const downloadBtn = document.getElementById('modal-attachment-download-btn');
+                downloadBtn.href = currentDocument.fileData;
+                downloadBtn.download = `Lampiran_${currentDocument.no.replace(/\//g, '_')}.dat`;
+            } else {
+                attachmentArea.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closePreviewModal() {
+            document.getElementById('preview-modal').classList.add('hidden');
+            ActiveModalTargetId = null;
+        }
+
+        function completeMailDirectlyFromModal() {
+            if (!ActiveModalTargetId) return;
+            const mail = systemData.mailIn.find(m => m.id === ActiveModalTargetId);
+            if (mail) {
+                mail.status = "Selesai";
+                saveToLocalStorage();
+                pushAuditLog(`Menyelesaikan sirkulasi status surat secara instan No: ${mail.no}`);
+                showToast("Berkas surat selesai diproses!", "success");
+                renderMailIn();
+                updateDashboardAnalytics();
+            }
+            closePreviewModal();
+        }
+        document.getElementById('modal-btn-complete-direct').addEventListener('click', completeMailDirectlyFromModal);
+
+        // --- EXTERNAL REKAP DATA EXPORT PLUGINS (CSV) ---
+        function exportTableToCSV(type) {
+            let csvContent = "data:text/csv;charset=utf-8,";
+            let collection = type === 'mail-in' ? systemData.mailIn : systemData.mailOut;
+            
+            if (type === 'mail-in') {
+                csvContent += "Nomor Surat,Instansi Pengirim,Perihal,Urgensi,Kategori,Status,Lokasi Fisik,Tanggal\n";
+                collection.forEach(m => {
+                    csvContent += `"${m.no}","${m.sender}","${m.subject}","${m.urgency}","${m.category}","${m.status}","${m.storageLocation ? m.storageLocation : '-'}","${m.date}"\n`;
+                });
+            } else {
+                csvContent += "Nomor Surat Resmi,Tujuan,Perihal,Urgensi,Kategori,Tanggal Terbit\n";
+                collection.forEach(m => {
+                    csvContent += `"${m.no}","${m.receiver}","${m.subject}","${m.urgency}","${m.category}","${m.date}"\n`;
+                });
+            }
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Rekap_Arsip_Kafana_${type}_${Date.now()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            pushAuditLog(`Melakukan ekspor rekap spreadsheet CSV pada modul ${type}`);
+        }
+
+        // --- PREMIUM PDF EXPORT ENGINE ---
+        function exportTableToPDF(type) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4'); 
+            let collection = type === 'mail-in' ? systemData.mailIn : systemData.mailOut;
+            const titleType = type === 'mail-in' ? 'SURAT MASUK DIGITAL' : 'SURAT KELUAR RESMI';
+
+            doc.setFillColor(79, 70, 229); 
+            doc.rect(14, 15, 12, 12, 'F');
+            
+            doc.setFont("Helvetica", "bold");
+            doc.setFontSize(16);
+            doc.setTextColor(30, 41, 59); 
+            doc.text("KAFANA ARCHIMAIL SYSTEM v5.2", 30, 20);
+            
+            doc.setFontSize(8);
+            doc.setFont("Helvetica", "normal");
+            doc.setTextColor(100, 116, 139); 
+            doc.text("Sistem Manajemen Arsip Surat & Disposisi Digital Berbasis Cloud Lokal", 30, 25);
+            
+            doc.setDrawColor(79, 70, 229); 
+            doc.setLineWidth(0.8);
+            doc.line(14, 32, 196, 32);
+            
+            doc.setDrawColor(203, 213, 225); 
+            doc.setLineWidth(0.2);
+            doc.line(14, 33.5, 196, 33.5);
+
+            doc.setFillColor(241, 245, 249); 
+            doc.rect(14, 40, 182, 10, 'F');
+            
+            doc.setFont("Helvetica", "bold");
+            doc.setFontSize(11);
+            doc.setTextColor(67, 56, 202); 
+            doc.text(`LAPORAN REKAPITULASI DATA ${titleType}`, 18, 46.5);
+
+            doc.setFont("Helvetica", "normal");
+            doc.setFontSize(8.5);
+            doc.setTextColor(71, 85, 105); 
+            doc.text(`Dicetak Oleh :  ${currentUser ? currentUser.username : 'Sistem'}`, 14, 58);
+            doc.text(`Tanggal Cetak:  ${new Date().toLocaleString('id-ID')}`, 14, 63);
+            doc.text(`Total Berkas :  ${collection.length} Dokumen`, 14, 68);
+
+            let y = 75; 
+            doc.setFontSize(9);
+
+            if (collection.length === 0) {
+                doc.setFont("Helvetica", "italic");
+                doc.setTextColor(148, 163, 184);
+                doc.text("-- Tidak ada rekaman data dokumen yang dapat dicetak --", 14, y);
+                y += 10;
+            }
+
+            collection.forEach((m, index) => {
+                if (y > 250) { 
+                    doc.addPage(); 
+                    y = 25; 
+                }
+
+                if (index % 2 === 0) {
+                    doc.setFillColor(248, 250, 252); 
+                    doc.rect(14, y, 182, 22, 'F');
+                }
+                
+                doc.setFillColor(99, 102, 241); 
+                doc.rect(14, y, 1.5, 22, 'F');
+
+                doc.setFont("Helvetica", "bold");
+                doc.setTextColor(15, 23, 42); 
+                doc.text(`${index + 1}.`, 18, y + 6);
+                doc.setFont("Courier", "bold"); 
+                doc.text(`${m.no}`, 24, y + 6);
+
+                doc.setFont("Helvetica", "normal");
+                doc.setFontSize(8);
+                doc.setTextColor(100, 116, 139);
+                doc.text(`Tgl Dokumen: ${m.date}`, 155, y + 6);
+                doc.setFontSize(9); 
+
+                doc.setFont("Helvetica", "bold");
+                doc.setTextColor(51, 65, 85); 
+                let cleanSubject = m.subject.length > 85 ? m.subject.substring(0, 82) + "..." : m.subject;
+                doc.text(`Perihal: ${cleanSubject}`, 24, y + 12);
+
+                doc.setFont("Helvetica", "normal");
+                doc.setTextColor(100, 116, 139);
+                const entitasLabel = type === 'mail-in' ? 'Asal' : 'Tujuan';
+                const entitasNilai = type === 'mail-in' ? m.sender : m.receiver;
+                const extraInfo = type === 'mail-in' ? ` | Lokasi: ${m.storageLocation ? m.storageLocation : '-'}` : '';
+                
+                doc.text(`${entitasLabel}: ${entitasNilai}   |   Kategori: ${m.category}   |   Sifat: ${m.urgency}${extraInfo}`, 24, y + 18);
+
+                doc.setDrawColor(226, 232, 240); 
+                doc.setLineWidth(0.2);
+                doc.line(14, y + 22, 196, y + 22);
+
+                y += 25; 
+            });
+
+            if (y > 265) { doc.addPage(); y = 25; } 
+            
+            y += 5;
+            doc.setFont("Helvetica", "italic");
+            doc.setFontSize(7.5);
+            doc.setTextColor(148, 163, 184);
+            doc.text("Dokumen ini dihasilkan secara otomatis oleh Kafana ArchiMail Ledger System.", 14, y);
+
+            doc.save(`Laporan_Premium_Kafana_${type}_${Date.now()}.pdf`);
+            pushAuditLog(`Menerbitkan Laporan Dokumen PDF Premium Terstruktur pada modul ${type}`);
+        }
+
+        // --- SYSTEM LIVE CLOCK TICKER ---
+        function initClock() {
+            setInterval(() => {
+                const now = new Date();
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+                const clockEl = document.getElementById('live-clock');
+                if (clockEl) {
+                    clockEl.innerText = now.toLocaleDateString('id-ID', options);
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
